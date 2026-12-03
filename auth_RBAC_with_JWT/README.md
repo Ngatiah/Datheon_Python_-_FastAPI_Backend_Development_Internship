@@ -1,6 +1,9 @@
 # User Authentication & RBAC with JWT
 
-**FastAPI · Python · JWT**
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
+
 
 A REST API that secures FastAPI endpoints with JSON Web Tokens, bcrypt password hashing, and role-based access control (RBAC).
 
