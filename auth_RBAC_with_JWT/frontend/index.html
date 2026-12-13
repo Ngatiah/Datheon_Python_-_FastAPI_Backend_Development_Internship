@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JWT Auth & RBAC Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center shadow-sm">
+          JWT
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-lg leading-tight">User Authentication & RBAC</h1>
+          <p class="text-xs text-slate-500">FastAPI • OAuth2PasswordBearer • bcrypt • Role-Based Access</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <label for="apiBase" class="text-xs font-medium text-slate-500">API URL:</label>
+        <input
+          id="apiBase"
+          type="text"
+          value="http://127.0.0.1:8000"
+          class="text-xs border border-slate-300 rounded-md px-2.5 py-1.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 w-48"
+        />
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-6 py-8 space-y-6">
+
+    <!-- Session Status Banner -->
+    <section class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span id="statusText" class="text-sm font-semibold text-slate-700">Unauthenticated (No Active Token)</span>
+          <span id="roleBadge" class="hidden text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wide"></span>
+        </div>
+        <p id="tokenPreview" class="text-xs font-mono text-slate-500 break-all">
+          Bearer Token: None — Protected routes will reject requests with 401 Unauthorized.
+        </p>
+      </div>
+
+      <button
+        id="logoutBtn"
+        onclick="logout()"
+        class="hidden shrink-0 px-4 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition"
+      >
+        Clear Token / Logout
+      </button>
+    </section>
+
+    <!-- Auth Forms Grid (Register & Login) -->
+    <div class="grid md:grid-cols-2 gap-6">
+
+      <!-- Register Card -->
+      <section class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-slate-900">1. Register Account</h2>
+          <span class="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-1 rounded">POST /auth/register</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">
+          Hashes password with <code class="text-blue-600">bcrypt</code> and assigns default role <code class="text-blue-600">"user"</code>.
+        </p>
+
+        <form id="registerForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+            <input
+              type="text"
+              id="regUsername"
+              required
+              placeholder="e.g. ivie_dev"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input
+              type="password"
+              id="regPassword"
+              required
+              placeholder="••••••••"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition shadow-sm"
+          >
+            Create User
+          </button>
+        </form>
+      </section>
+
+      <!-- Login Card -->
+      <section class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-slate-900">2. Login & Issue JWT</h2>
+          <span class="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-1 rounded">POST /auth/login</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">
+          Submits OAuth2 form data and stores the signed <code class="text-blue-600">Bearer</code> access token.
+        </p>
+
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+            <input
+              type="text"
+              id="loginUsername"
+              required
+              placeholder="e.g. ivie_dev"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input
+              type="password"
+              id="loginPassword"
+              required
+              placeholder="••••••••"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition shadow-sm"
+          >
+            Sign In & Get Token
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Protected Routes & RBAC Tester -->
+    <section class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-slate-900">3. Protected Endpoints & Role-Based Access Control (RBAC)</h2>
+          <p class="text-xs text-slate-500">
+            Test how <code class="text-blue-600">Depends(get_current_user)</code> and <code class="text-blue-600">Depends(require_role("admin"))</code> enforce access.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-4 pt-2">
+        <!-- /auth/me -->
+        <button
+          onclick="callProtectedEndpoint('/auth/me')"
+          class="text-left p-4 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition group"
+        >
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-blue-600 uppercase">Current Profile</span>
+            <span class="text-[11px] font-mono text-slate-400 group-hover:text-blue-600">GET</span>
+          </div>
+          <div class="font-mono text-sm font-semibold text-slate-900">/auth/me</div>
+          <p class="text-xs text-slate-500 mt-1">Requires valid JWT token (any role).</p>
+        </button>
+
+        <!-- /user/dashboard -->
+        <button
+          onclick="callProtectedEndpoint('/user/dashboard')"
+          class="text-left p-4 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition group"
+        >
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-emerald-600 uppercase">User Dashboard</span>
+            <span class="text-[11px] font-mono text-slate-400 group-hover:text-emerald-600">GET</span>
+          </div>
+          <div class="font-mono text-sm font-semibold text-slate-900">/user/dashboard</div>
+          <p class="text-xs text-slate-500 mt-1">Accessible by any authenticated user.</p>
+        </button>
+
+        <!-- /admin/dashboard -->
+        <button
+          onclick="callProtectedEndpoint('/admin/dashboard')"
+          class="text-left p-4 rounded-xl border border-slate-200 hover:border-purple-400 hover:bg-purple-50/40 transition group"
+        >
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-purple-600 uppercase">Admin Dashboard</span>
+            <span class="text-[11px] font-mono text-slate-400 group-hover:text-purple-600">GET</span>
+          </div>
+          <div class="font-mono text-sm font-semibold text-slate-900">/admin/dashboard</div>
+          <p class="text-xs text-slate-500 mt-1">Requires <code class="text-purple-700">role == "admin"</code> (403 otherwise).</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live API Response Inspector -->
+    <section class="bg-slate-900 text-slate-100 rounded-xl p-6 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live API Response Inspector</h3>
+          <span id="httpStatusBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+            Waiting for request...
+          </span>
+        </div>
+        <span id="requestMeta" class="text-xs font-mono text-slate-400"></span>
+      </div>
+
+      <pre id="responseOutput" class="text-xs font-mono text-emerald-300 bg-slate-950/70 p-4 rounded-lg overflow-x-auto leading-relaxed">{
+  "info": "Register or login above, or click any protected route to inspect 200 / 401 / 403 responses."
+}</pre>
+    </section>
+
+  </main>
+
+  <script>
+    const TOKEN_KEY = "fastapi_jwt_token";
+
+    function getBaseUrl() {
+      return document.getElementById("apiBase").value.replace(/\/+$/, "");
+    }
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY);
+    }
+
+    function decodeJwtPayload(token) {
+      try {
+        const base64Url = token.split(".")[1];
+        const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+        return JSON.parse(atob(base64));
+      } catch {
+        return null;
+      }
+    }
+
+    function renderResponse(method, path, status, data) {
+      const badge = document.getElementById("httpStatusBadge");
+      const meta = document.getElementById("requestMeta");
+      const output = document.getElementById("responseOutput");
+
+      meta.textContent = `${method} ${path}`;
+      badge.textContent = `HTTP ${status}`;
+
+      if (status >= 200 && status < 300) {
+        badge.className = "text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+        output.className = "text-xs font-mono text-emerald-300 bg-slate-950/70 p-4 rounded-lg overflow-x-auto leading-relaxed";
+      } else if (status === 401 || status === 403) {
+        badge.className = "text-xs font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        output.className = "text-xs font-mono text-amber-300 bg-slate-950/70 p-4 rounded-lg overflow-x-auto leading-relaxed";
+      } else {
+        badge.className = "text-xs font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30";
+        output.className = "text-xs font-mono text-rose-300 bg-slate-950/70 p-4 rounded-lg overflow-x-auto leading-relaxed";
+      }
+
+      output.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function syncSessionUI() {
+      const token = getToken();
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const roleBadge = document.getElementById("roleBadge");
+      const tokenPreview = document.getElementById("tokenPreview");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      if (!token) {
+        statusDot.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
+        statusText.textContent = "Unauthenticated (No Active Token)";
+        roleBadge.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        tokenPreview.textContent = "Bearer Token: None — Protected routes will reject requests with 401 Unauthorized.";
+        return;
+      }
+
+      const claims = decodeJwtPayload(token);
+      statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+      statusText.textContent = `Authenticated as "${claims?.sub || "user"}"`;
+      logoutBtn.classList.remove("hidden");
+      tokenPreview.textContent = `Authorization: Bearer ${token.slice(0, 36)}...${token.slice(-16)}`;
+
+      // Fetch /auth/me to display active role badge
+      try {
+        const res = await fetch(`${getBaseUrl()}/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const user = await res.json();
+          roleBadge.textContent = `Role: ${user.role}`;
+          roleBadge.classList.remove("hidden");
+          roleBadge.className = user.role === "admin"
+            ? "text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wide bg-purple-100 text-purple-700"
+            : "text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wide bg-blue-100 text-blue-700";
+        }
+      } catch (_) {}
+    }
+
+    // 1. Register Handler (JSON payload)
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("regUsername").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        renderResponse("POST", "/auth/register", res.status, data);
+
+        if (res.ok) {
+          document.getElementById("loginUsername").value = username;
+          document.getElementById("loginPassword").value = password;
+        }
+      } catch (err) {
+        renderResponse("POST", "/auth/register", 0, { error: "Network error — is FastAPI running on port 8000?" });
+      }
+    });
+
+    // 2. Login Handler (OAuth2PasswordRequestForm requires x-www-form-urlencoded)
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      const formBody = new URLSearchParams();
+      formBody.append("username", username);
+      formBody.append("password", password);
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: formBody.toString()
+        });
+        const data = await res.json();
+        renderResponse("POST", "/auth/login", res.status, data);
+
+        if (res.ok && data.access_token) {
+          localStorage.setItem(TOKEN_KEY, data.access_token);
+          await syncSessionUI();
+        }
+      } catch (err) {
+        renderResponse("POST", "/auth/login", 0, { error: "Network error — check CORS or FastAPI server." });
+      }
+    });
+
+    // 3. Protected Endpoint Tester
+    async function callProtectedEndpoint(path) {
+      const token = getToken();
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+      try {
+        const res = await fetch(`${getBaseUrl()}${path}`, {
+          method: "GET",
+          headers
+        });
+        const data = await res.json();
+        renderResponse("GET", path, res.status, data);
+      } catch (err) {
+        renderResponse("GET", path, 0, { error: "Network error — could not reach FastAPI server." });
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem(TOKEN_KEY);
+      syncSessionUI();
+      renderResponse("CLIENT", "logout", 200, {
+        message: "JWT cleared from localStorage. Try clicking a protected route now to verify 401 rejection."
+      });
+    }
+
+    // Initialize UI on page load
+    syncSessionUI();
+  </script>
+</body>
+</html>
