@@ -1,4 +1,4 @@
-<img width="1364" height="218" alt="image" src="https://github.com/user-attachments/assets/cb930816-68fe-43ee-9ad3-713452e2a1ef" /># User Authentication & RBAC with JWT
+## User Authentication & RBAC with JWT
 
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
