@@ -38,7 +38,7 @@ auth_RBAC_with_JWT/
 ├── routes.py         # API endpoints
 ├── auth.py           # Hashing, JWT creation/verification, auth dependencies
 ├── models.py         # SQLAlchemy model + Pydantic schemas
-├── database.py       # Database connection and session
+├── database.py       # Database connection and session (SQLite auth.db)
 ├── create_admin.py   # Script to create or promote an admin
 ├── frontend/
 │   └── index.html    # Browser UI for auth & RBAC testing
