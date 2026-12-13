@@ -1,4 +1,4 @@
-# User Authentication & RBAC with JWT
+<img width="1364" height="218" alt="image" src="https://github.com/user-attachments/assets/cb930816-68fe-43ee-9ad3-713452e2a1ef" /># User Authentication & RBAC with JWT
 
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
@@ -33,6 +33,8 @@ A REST API that secures FastAPI endpoints with JSON Web Tokens, bcrypt password 
 ![Pytest](https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
 
 ## Project structure
+
+```text
 auth_RBAC_with_JWT/
 ├── main.py           # App entry point & CORS configuration
 ├── routes.py         # API endpoints
@@ -46,6 +48,7 @@ auth_RBAC_with_JWT/
 │   └── test_auth.py  # Authentication & authorization tests
 ├── .env.example
 └── requirements.txt
+```
 
 ## Setup
 
