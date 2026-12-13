@@ -33,3 +33,90 @@ A REST API that secures FastAPI endpoints with JSON Web Tokens, bcrypt password 
 ![Pytest](https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
 
 ## Project structure
+auth_RBAC_with_JWT/
+├── main.py           # App entry point & CORS configuration
+├── routes.py         # API endpoints
+├── auth.py           # Hashing, JWT creation/verification, auth dependencies
+├── models.py         # SQLAlchemy model + Pydantic schemas
+├── database.py       # Database connection and session
+├── create_admin.py   # Script to create or promote an admin
+├── frontend/
+│   └── index.html    # Browser UI for auth & RBAC testing
+├── tests/
+│   └── test_auth.py  # Authentication & authorization tests
+├── .env.example
+└── requirements.txt
+
+## Setup
+
+```powershell
+# Clone the repository
+git clone <your-repository-url>
+cd auth_RBAC_with_JWT
+
+# Create and activate a virtual environment (PowerShell)
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Create your environment file
+Copy-Item .env.example .env
+
+```
+
+## Generate the secret key and paste it as SECRET_KEY in .env :
+```
+python -c "import secrets; print(secrets.token_hex(32))"
+
+```
+
+## Start FastAPI backend
+```
+uvicorn main:app --reload
+```
+
+## Serve frontend within the root directory
+```
+python -m http.server 5500
+```
+
+## Open frontend on browser:
+```
+http://localhost:5500/frontend/
+```
+
+## Creating an admin : new users register with 'user' role unless promote to admin
+```
+python create_admin.py
+```
+
+## API endpoints
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | Public | Create an account |
+| `POST` | `/auth/login` | Public | Log in and receive a JWT |
+| `GET` | `/auth/me` | Authenticated | Current user's profile |
+| `GET` | `/user/dashboard` | Authenticated | Any logged-in user |
+| `GET` | `/admin/dashboard` | Admin only | Admin-only data |
+
+## Testing from root project
+```
+pytest -v
+
+```
+
+The tests use a separate in-memory database, so your real data is never touched.
+| # | Test | Expected |
+| :--- | :--- | :--- |
+| 1 | Registration (password stored hashed) | `200` |
+| 2 | Valid login returns a JWT | `200` |
+| 3 | Invalid login is rejected | `401` |
+| 4 | Protected routes without a valid token | `401` |
+| 5 | Normal user on admin endpoint | `403` |
+| 6 | Admin on admin endpoint | `200` |
+| 7 | Authenticated user gets own profile | `200` |
+
+
