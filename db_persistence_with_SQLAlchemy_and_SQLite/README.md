@@ -1,5 +1,9 @@
 # Database Persistence with SQLAlchemy & SQLite (Task 3)
 
+## Demo & Screenshot
+
+![Users and Notes web interface showing a user and linked note persisted with SQLAlchemy async and SQLite](frontend\Screenshot 2026-12-14 141755.png)
+
 A FastAPI backend and lightweight web interface implementing real database persistence with **SQLAlchemy (async)** and **SQLite** (`aiosqlite`), modeling a one-to-many relational **Users → Notes** setup that persists across server restarts.
 
 ## Tech Stack
