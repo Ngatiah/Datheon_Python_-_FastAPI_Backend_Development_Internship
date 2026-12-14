@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Users &amp; Notes — FastAPI SQLite Persistence</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3e8;
+      --text: #1c2024;
+      --muted: #60646c;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --danger: #dc2626;
+      --success: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 { font-size: 1.5rem; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+
+    .api-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .api-bar input {
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 210px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--text);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      margin-bottom: 0.85rem;
+      font-family: inherit;
+      background: #fff;
+    }
+
+    textarea { min-height: 84px; resize: vertical; }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.55rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-hover); }
+
+    button.secondary {
+      background: #eef2ff;
+      color: var(--accent);
+    }
+
+    button.secondary:hover { background: #e0e7ff; }
+
+    .status {
+      margin-top: 0.65rem;
+      font-size: 0.85rem;
+      min-height: 1.2em;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--success); }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .user-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 0.9rem;
+      background: #fafafa;
+    }
+
+    .user-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #e0e7ff;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      margin-right: 0.4rem;
+    }
+
+    .notes-list {
+      display: grid;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .note-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 0.65rem 0.8rem;
+    }
+
+    .note-title { font-weight: 600; font-size: 0.92rem; }
+    .note-body { font-size: 0.88rem; color: #374151; margin-top: 0.2rem; white-space: pre-wrap; }
+    .note-time { font-size: 0.75rem; color: var(--muted); margin-top: 0.3rem; }
+    .empty { color: var(--muted); font-size: 0.88rem; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Users &amp; Notes</h1>
+        <p class="subtitle">SQLAlchemy Async + SQLite Relational Persistence</p>
+      </div>
+      <div class="api-bar">
+        <label for="apiUrl" style="margin:0;">API URL:</label>
+        <input id="apiUrl" type="text" value="http://127.0.0.1:8000" />
+        <button type="button" class="secondary" onclick="loadUsers()">Refresh</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Create User -->
+      <section class="card">
+        <h2>1. Create User</h2>
+        <form id="userForm">
+          <label for="userEmail">Email Address</label>
+          <input id="userEmail" type="email" placeholder="user@example.com" required />
+          <button type="submit">Create User</button>
+          <div id="userStatus" class="status"></div>
+        </form>
+      </section>
+
+      <!-- Create Note linked to User -->
+      <section class="card">
+        <h2>2. Create Note for User</h2>
+        <form id="noteForm">
+          <label for="noteUserId">Select Existing User</label>
+          <select id="noteUserId" required>
+            <option value="">-- Load or create a user first --</option>
+          </select>
+
+          <label for="noteTitle">Title</label>
+          <input id="noteTitle" type="text" placeholder="Sprint Notes" required />
+
+          <label for="noteContent">Content</label>
+          <textarea id="noteContent" placeholder="Write note details..." required></textarea>
+
+          <button type="submit">Save Note</button>
+          <div id="noteStatus" class="status"></div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Relational View: Users -> Notes -->
+    <section class="card">
+      <div class="section-header">
+        <h2 style="border:none; margin:0; padding:0;">Persisted Users &amp; Linked Notes</h2>
+        <span id="userCount" class="subtitle"></span>
+      </div>
+      <div id="usersContainer"></div>
+    </section>
+  </div>
+
+  <script>
+    const getBaseUrl = () => document.getElementById("apiUrl").value.replace(/\/+$/, "");
+
+    function setStatus(id, message, type = "") {
+      const el = document.getElementById(id);
+      el.textContent = message;
+      el.className = "status " + type;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadUsers() {
+      const container = document.getElementById("usersContainer");
+      const select = document.getElementById("noteUserId");
+      const previousSelected = select.value;
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/users`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const users = await res.json();
+
+        document.getElementById("userCount").textContent = `${users.length} user(s)`;
+
+        // Populate dropdown for linking notes
+        if (users.length === 0) {
+          select.innerHTML = `<option value="">-- No users yet. Create one first --</option>`;
+        } else {
+          select.innerHTML = users
+            .map(u => `<option value="${u.id}">#${u.id} — ${escapeHtml(u.email)} (${u.notes.length} notes)</option>`)
+            .join("");
+          if (previousSelected && users.some(u => String(u.id) === previousSelected)) {
+            select.value = previousSelected;
+          }
+        }
+
+        // Render relational user -> notes cards
+        if (users.length === 0) {
+          container.innerHTML = `<p class="empty">No users stored yet.</p>`;
+          return;
+        }
+
+        container.innerHTML = users.map(user => `
+          <div class="user-card">
+            <div class="user-meta">
+              <div>
+                <span class="badge">User #${user.id}</span>
+                <strong>${escapeHtml(user.email)}</strong>
+              </div>
+              <button type="button" class="secondary" onclick="fetchOnlyUserNotes(${user.id})">
+                Verify GET /users/${user.id}/notes
+              </button>
+            </div>
+            ${user.notes.length === 0
+              ? `<p class="empty">No notes linked to this user yet.</p>`
+              : `<div class="notes-list">
+                  ${user.notes.map(n => `
+                    <div class="note-item">
+                      <div class="note-title">#${n.id} — ${escapeHtml(n.title)}</div>
+                      <div class="note-body">${escapeHtml(n.content)}</div>
+                      <div class="note-time">Created: ${new Date(n.created_at).toLocaleString()}</div>
+                    </div>
+                  `).join("")}
+                </div>`
+            }
+          </div>
+        `).join("");
+      } catch (err) {
+        container.innerHTML = `<p class="status error">Failed to load users: ${escapeHtml(err.message)}. Make sure FastAPI and CORS are running.</p>`;
+      }
+    }
+
+    // Calls GET /users/{user_id}/notes directly to verify the relational join endpoint
+    async function fetchOnlyUserNotes(userId) {
+      try {
+        const res = await fetch(`${getBaseUrl()}/users/${userId}/notes`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        alert(`GET /users/${userId}/notes returned ${data.length} note(s):\n\n` + JSON.stringify(data, null, 2));
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    document.getElementById("userForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("userEmail").value.trim();
+      setStatus("userStatus", "Creating user...");
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/users`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+        document.getElementById("userEmail").value = "";
+        setStatus("userStatus", `Created user #${data.id} (${data.email})`, "ok");
+        await loadUsers();
+        document.getElementById("noteUserId").value = String(data.id);
+      } catch (err) {
+        setStatus("userStatus", err.message, "error");
+      }
+    });
+
+    document.getElementById("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user_id = Number(document.getElementById("noteUserId").value);
+      const title = document.getElementById("noteTitle").value.trim();
+      const content = document.getElementById("noteContent").value.trim();
+
+      if (!user_id) {
+        setStatus("noteStatus", "Please select a valid user.", "error");
+        return;
+      }
+
+      setStatus("noteStatus", "Saving note...");
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/notes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id, title, content }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+        document.getElementById("noteTitle").value = "";
+        document.getElementById("noteContent").value = "";
+        setStatus("noteStatus", `Linked note #${data.id} to user #${data.user_id}`, "ok");
+        await loadUsers();
+      } catch (err) {
+        setStatus("noteStatus", err.message, "error");
+      }
+    });
+
+    loadUsers();
+  </script>
+</body>
+</html>
