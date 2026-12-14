@@ -23,7 +23,9 @@ db_persistence_with_SQLAlchemy_and_SQLite/
 └── frontend/
     └── index.html     # Web UI for creating users, linking notes, and viewing data
 
-## Setup & installation
+```
+
+## Setup & Intallation
 Run while in virtual environment
 ```
 pip install -r requirements.txt
